@@ -26,17 +26,21 @@ function generateSensorHistory(baseAQI: number): SensorReading[] {
 // Helper to generate monthly reports
 function generateMonthlyReports(baseAQI: number): MonthlyReport[] {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const currentMonth = new Date().getMonth();
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
   const reports: MonthlyReport[] = [];
   
   for (let i = 5; i >= 0; i--) {
     const monthIndex = (currentMonth - i + 12) % 12;
+    // If the month index is greater than current month, it belongs to the previous year
+    const year = monthIndex > currentMonth ? currentYear - 1 : currentYear;
     const variance = (Math.random() - 0.3) * 30;
     const avgAQI = Math.max(20, Math.min(250, baseAQI + variance));
     const complianceRate = avgAQI <= 100 ? 85 + Math.random() * 15 : 40 + Math.random() * 40;
     reports.push({
       month: months[monthIndex],
-      year: 2026,
+      year,
       avgAQI: Math.round(avgAQI),
       maxAQI: Math.round(avgAQI + 30 + Math.random() * 50),
       minAQI: Math.round(Math.max(10, avgAQI - 30 - Math.random() * 20)),
