@@ -11,18 +11,34 @@ export default function LoginPage() {
   const [role, setRole] = useState<'contractor' | 'admin'>('contractor');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate login
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    
-    if (role === 'admin') {
-      router.push('/admin');
-    } else {
-      router.push('/dashboard');
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, role }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setErrorMsg(json.message || 'Invalid credentials');
+        setIsLoading(false);
+        return;
+      }
+
+      if (json.user?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
+    } catch {
+      setErrorMsg('Unable to reach authentication server.');
+      setIsLoading(false);
     }
   };
 
@@ -158,6 +174,16 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleLogin}>
+            {errorMsg && (
+              <div style={{
+                marginBottom: 16, padding: '10px 14px', borderRadius: 10,
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                color: '#fca5a5', fontSize: 13, fontWeight: 500,
+              }}>
+                {errorMsg}
+              </div>
+            )}
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', fontWeight: 500, marginBottom: 6 }}>
                 Email Address
@@ -252,8 +278,9 @@ export default function LoginPage() {
             background: 'rgba(34, 197, 94, 0.08)',
             border: '1px solid rgba(34, 197, 94, 0.15)',
           }}>
-            <p style={{ fontSize: 12, color: '#86efac', fontWeight: 500, textAlign: 'center' }}>
-              💡 Demo: Enter any email & password to access the dashboard
+            <p style={{ fontSize: 12, color: '#86efac', fontWeight: 500, textAlign: 'center', lineHeight: 1.6 }}>
+              MongoDB Demo Accounts (Password: <strong>GreenSite123!</strong>)<br />
+              Contractor: contractor@greensite.local • Admin: admin@hdmc.gov.in
             </p>
           </div>
 

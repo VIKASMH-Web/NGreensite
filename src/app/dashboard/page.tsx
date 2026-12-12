@@ -6,18 +6,18 @@ import {
   constructionSites, getAQICategory, isSafe, formatDate, getTimeSince,
   alerts as allAlerts, generateAISuggestion, getComplianceColor,
 } from '@/lib/data';
-import { ConstructionSite } from '@/lib/types';
+import { ConstructionSite, Alert } from '@/lib/types';
 import {
-  Leaf, BarChart3, MapPin, Bell, Settings, LogOut, Home, FileText,
-  Award, AlertTriangle, TrendingUp, TrendingDown, Wind, Droplets,
-  Thermometer, Clock, CheckCircle2, XCircle, ChevronDown, ChevronRight,
+  Leaf, MapPin, Bell, LogOut, Home, FileText,
+  Award, AlertTriangle, Wind, Droplets,
+  CheckCircle2, XCircle,
   Lightbulb, Wrench, TreePine, Droplet, Timer, ShieldAlert, Activity,
-  RefreshCw, Download, Filter, Calendar, Zap, ArrowLeft, Menu, X,
+  RefreshCw, Calendar, Zap, Menu,
   Sprout, CloudRain, Gauge
 } from 'lucide-react';
 import Link from 'next/link';
 import {
-  LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 
@@ -31,15 +31,65 @@ function DashboardContent() {
 
   const [selectedSiteId, setSelectedSiteId] = useState(siteParam || contractorSites[0].id);
   const [sites, setSites] = useState<ConstructionSite[]>(constructionSites);
+  const [alertsList, setAlertsList] = useState<Alert[]>(allAlerts);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
   const [showNotifications, setShowNotifications] = useState(false);
 
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/sites').then(r => r.json()),
+      fetch('/api/alerts').then(r => r.json()),
+    ])
+      .then(([sitesRes, alertsRes]) => {
+        if (sitesRes?.success && Array.isArray(sitesRes.data) && sitesRes.data.length > 0) {
+          setSites(sitesRes.data);
+        }
+        if (alertsRes?.success && Array.isArray(alertsRes.data)) {
+          setAlertsList(alertsRes.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleToggleSuggestion = async (suggestionId: string, currentStatus: string) => {
+    const nextStatus =
+      currentStatus === 'pending'
+        ? 'in_progress'
+        : currentStatus === 'in_progress'
+        ? 'completed'
+        : 'pending';
+    try {
+      const res = await fetch(`/api/sites/${site.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ suggestionId, suggestionStatus: nextStatus }),
+      });
+      const json = await res.json();
+      if (json?.success && json.data) {
+        setSites(prev => prev.map(s => (s.id === site.id ? json.data : s)));
+      }
+    } catch {}
+  };
+
+  const handleMarkAlertRead = async (alertId: string) => {
+    try {
+      const res = await fetch('/api/alerts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alertId, read: true }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setAlertsList(prev => prev.map(a => (a.id === alertId ? { ...a, read: true } : a)));
+      }
+    } catch {}
+  };
+
   const site = sites.find(s => s.id === selectedSiteId) || sites[0];
   const aqiInfo = getAQICategory(Math.round(site.currentAQI));
   const safe = isSafe(Math.round(site.currentAQI));
-  const siteAlerts = allAlerts.filter(a => a.siteId === site.id);
-  const unreadAlerts = allAlerts.filter(a => !a.read).length;
+  const unreadAlerts = alertsList.filter(a => !a.read).length;
 
   // Real-time simulation
   useEffect(() => {
@@ -244,10 +294,11 @@ function DashboardContent() {
                   }}>
                     Alerts & Notifications
                   </div>
-                  {allAlerts.slice(0, 5).map(alert => (
-                    <div key={alert.id} style={{
+                  {alertsList.slice(0, 5).map(alert => (
+                    <div key={alert.id} onClick={() => !alert.read && handleMarkAlertRead(alert.id)} style={{
                       padding: '14px 20px',
                       borderBottom: '1px solid var(--border-color)',
+                      cursor: alert.read ? 'default' : 'pointer',
                       background: alert.read ? 'transparent' : 'rgba(34, 197, 94, 0.03)',
                       display: 'flex', gap: 12,
                     }}>
@@ -604,9 +655,15 @@ function DashboardContent() {
                         <span style={{ color: '#22c55e', fontWeight: 600 }}>
                           Est. AQI Reduction: ~{suggestion.estimatedReduction}%
                         </span>
-                        <span className={`badge ${suggestion.status === 'completed' ? 'badge-safe' : suggestion.status === 'in_progress' ? 'badge-moderate' : 'badge-unsafe'}`} style={{ fontSize: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSuggestion(suggestion.id, suggestion.status)}
+                          className={`badge ${suggestion.status === 'completed' ? 'badge-safe' : suggestion.status === 'in_progress' ? 'badge-moderate' : 'badge-unsafe'}`}
+                          style={{ fontSize: 10, border: 'none', cursor: 'pointer' }}
+                          title="Click to update status in MongoDB"
+                        >
                           {suggestion.status.replace('_', ' ')}
-                        </span>
+                        </button>
                       </div>
                     </div>
                   </div>

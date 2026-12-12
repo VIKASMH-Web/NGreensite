@@ -5,28 +5,49 @@ import {
   constructionSites, getAQICategory, isSafe, formatDate, getTimeSince,
   alerts as allAlerts, getComplianceColor, certificates,
 } from '@/lib/data';
-import { ConstructionSite } from '@/lib/types';
+import { ConstructionSite, Alert, Certificate } from '@/lib/types';
 import {
-  Leaf, BarChart3, MapPin, Bell, Settings, LogOut, Home, FileText,
-  Award, AlertTriangle, TrendingUp, Wind, Building2, Shield,
-  CheckCircle2, XCircle, Activity, Eye, Users, Globe,
-  Download, Filter, Calendar, ArrowLeft, Menu, ChevronRight,
-  Search, Gauge, TriangleAlert, MapPinned
+  Leaf, BarChart3, MapPin, Bell, LogOut, Home,
+  Award, AlertTriangle, Wind, Building2,
+  CheckCircle2, XCircle, Menu,
+  Search, TriangleAlert
 } from 'lucide-react';
 import Link from 'next/link';
 import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend, RadialBarChart, RadialBar,
+  Tooltip, ResponsiveContainer, Legend,
   ScatterChart, Scatter, ZAxis
 } from 'recharts';
 
 export default function AdminPage() {
   const [sites, setSites] = useState<ConstructionSite[]>(constructionSites);
+  const [alertsList, setAlertsList] = useState<Alert[]>(allAlerts);
+  const [certsList, setCertsList] = useState<Certificate[]>(certificates);
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [selectedSite, setSelectedSite] = useState<ConstructionSite | null>(null);
+  const [, setSelectedSite] = useState<ConstructionSite | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/sites').then(r => r.json()),
+      fetch('/api/alerts').then(r => r.json()),
+      fetch('/api/certificates').then(r => r.json()),
+    ])
+      .then(([sitesRes, alertsRes, certsRes]) => {
+        if (sitesRes?.success && Array.isArray(sitesRes.data) && sitesRes.data.length > 0) {
+          setSites(sitesRes.data);
+        }
+        if (alertsRes?.success && Array.isArray(alertsRes.data)) {
+          setAlertsList(alertsRes.data);
+        }
+        if (certsRes?.success && Array.isArray(certsRes.data)) {
+          setCertsList(certsRes.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -200,7 +221,7 @@ export default function AdminPage() {
                   fontSize: 10, fontWeight: 700,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
-                  {allAlerts.filter(a => !a.read).length}
+                  {alertsList.filter(a => !a.read).length}
                 </span>
               </button>
             </div>
@@ -322,9 +343,9 @@ export default function AdminPage() {
               <div className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                   <h3 style={{ fontSize: 15, fontWeight: 700 }}>Recent Alerts</h3>
-                  <span className="badge badge-unsafe">{allAlerts.filter(a => a.severity === 'critical').length} Critical</span>
+                  <span className="badge badge-unsafe">{alertsList.filter(a => a.severity === 'critical').length} Critical</span>
                 </div>
-                {allAlerts.map(alert => (
+                {alertsList.map(alert => (
                   <div key={alert.id} style={{
                     display: 'flex', gap: 12, padding: '14px 0',
                     borderBottom: '1px solid var(--border-color)',
@@ -531,7 +552,7 @@ export default function AdminPage() {
                 display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
                 gap: 16,
               }}>
-                {certificates.map((cert, i) => (
+                {certsList.map((cert, i) => (
                   <div key={cert.id} className="card animate-fade-in" style={{
                     animationDelay: `${i * 0.1}s`, opacity: 0,
                     background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.03), rgba(5, 150, 105, 0.03))',

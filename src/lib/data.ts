@@ -327,13 +327,13 @@ export const certificates: Certificate[] = [
 ];
 
 // Utility functions
-export function getAQICategory(aqi: number): { label: string; color: string; bg: string; className: string } {
-  if (aqi <= 50) return { label: 'Good', color: '#22c55e', bg: '#dcfce7', className: 'aqi-good' };
-  if (aqi <= 100) return { label: 'Moderate', color: '#f59e0b', bg: '#fef3c7', className: 'aqi-moderate' };
-  if (aqi <= 150) return { label: 'Unhealthy (Sensitive)', color: '#f97316', bg: '#ffedd5', className: 'aqi-unhealthy-sensitive' };
-  if (aqi <= 200) return { label: 'Unhealthy', color: '#ef4444', bg: '#fee2e2', className: 'aqi-unhealthy' };
-  if (aqi <= 300) return { label: 'Very Unhealthy', color: '#a855f7', bg: '#f3e8ff', className: 'aqi-very-unhealthy' };
-  return { label: 'Hazardous', color: '#7f1d1d', bg: '#fef2f2', className: 'aqi-hazardous' };
+export function getAQICategory(aqi: number): { label: string; color: string; textColor: string; bg: string; className: string } {
+  if (aqi <= 50) return { label: 'Good', color: '#22c55e', textColor: '#15803d', bg: '#dcfce7', className: 'aqi-good' };
+  if (aqi <= 100) return { label: 'Moderate', color: '#f59e0b', textColor: '#92400e', bg: '#fef3c7', className: 'aqi-moderate' };
+  if (aqi <= 150) return { label: 'Unhealthy (Sensitive)', color: '#f97316', textColor: '#9a3412', bg: '#ffedd5', className: 'aqi-unhealthy-sensitive' };
+  if (aqi <= 200) return { label: 'Unhealthy', color: '#ef4444', textColor: '#b91c1c', bg: '#fee2e2', className: 'aqi-unhealthy' };
+  if (aqi <= 300) return { label: 'Very Unhealthy', color: '#a855f7', textColor: '#6b21a8', bg: '#f3e8ff', className: 'aqi-very-unhealthy' };
+  return { label: 'Hazardous', color: '#7f1d1d', textColor: '#7f1d1d', bg: '#fef2f2', className: 'aqi-hazardous' };
 }
 
 export function getComplianceColor(score: number): string {
@@ -379,7 +379,9 @@ export function simulateSensorUpdate(site: ConstructionSite): ConstructionSite {
 }
 
 // AI suggestion generator
-export function generateAISuggestion(aqi: number, pm25: number, pm10: number): string {
+export function generateAISuggestion(aqi: number, _pm25?: number, _pm10?: number): string {
+  void _pm25;
+  void _pm10;
   if (aqi > 200) {
     return "🚨 CRITICAL: AQI is dangerously high. Immediately halt dust-generating activities, deploy maximum water sprinklers, install anti-smog guns, and cover all exposed materials. Consider temporary work suspension for highest-dust operations.";
   }
